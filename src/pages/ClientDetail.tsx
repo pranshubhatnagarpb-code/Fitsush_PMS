@@ -141,6 +141,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 // ---------------------------------------------------------------------------
 // Intake Payload Renderer
 // ---------------------------------------------------------------------------
+// Intake tape measurements are in inches (`*In` keys). Submissions from before
+// 2026-12-03 used centimetres (`*Cm` keys), so show those with their own unit.
+function tapeMeasure(inches: unknown, cm: unknown): string | null {
+  if (inches) return `${inches} in`;
+  if (cm) return `${cm} cm`;
+  return null;
+}
+
 function IntakePayloadView({ submission }: { submission: { payload: Record<string, any>; created_at: string; branch: string } }) {
   const p = submission.payload;
   const req = p.required ?? {};
@@ -237,10 +245,10 @@ function IntakePayloadView({ submission }: { submission: { payload: Record<strin
         <Section title="Body Measurements & Vitals">
           <InfoRow label="Blood group" value={BLOOD_GROUP_LABELS[bodyMeasurements.bloodGroup] ?? bodyMeasurements.bloodGroup} />
           <InfoRow label="Target weight" value={bodyMeasurements.targetWeightKg ? `${bodyMeasurements.targetWeightKg} kg` : null} />
-          <InfoRow label="Waist at navel" value={bodyMeasurements.waistNavelCm ? `${bodyMeasurements.waistNavelCm} cm` : null} />
-          <InfoRow label="Waist at thinnest" value={bodyMeasurements.waistThinnestCm ? `${bodyMeasurements.waistThinnestCm} cm` : null} />
-          <InfoRow label="Hip" value={bodyMeasurements.hipCm ? `${bodyMeasurements.hipCm} cm` : null} />
-          <InfoRow label="Neck" value={bodyMeasurements.neckCm ? `${bodyMeasurements.neckCm} cm` : null} />
+          <InfoRow label="Waist at navel" value={tapeMeasure(bodyMeasurements.waistNavelIn, bodyMeasurements.waistNavelCm)} />
+          <InfoRow label="Waist at thinnest" value={tapeMeasure(bodyMeasurements.waistThinnestIn, bodyMeasurements.waistThinnestCm)} />
+          <InfoRow label="Hip" value={tapeMeasure(bodyMeasurements.hipIn, bodyMeasurements.hipCm)} />
+          <InfoRow label="Neck" value={tapeMeasure(bodyMeasurements.neckIn, bodyMeasurements.neckCm)} />
           <InfoRow label="Blood pressure" value={bodyMeasurements.bloodPressure} />
           <InfoRow label="Pulse rate" value={bodyMeasurements.pulseRate ? `${bodyMeasurements.pulseRate} bpm` : null} />
           <InfoRow label="Heaviest adult weight" value={bodyMeasurements.heaviestWeightKg ? `${bodyMeasurements.heaviestWeightKg} kg` : null} />
