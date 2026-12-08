@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
+import { BLOOD_ANALYSIS_ENABLED } from '@/lib/features';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { DataTable } from '@/components/dashboard/DataTable';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { BloodReportFormDialog } from '@/components/blood-reports/BloodReportFormDialog';
+import { BloodAnalysisDialog } from '@/components/blood-reports/BloodReportAnalysis';
+import { clientMarkerProfile } from '@/lib/bloodReportAnalysis';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -19,7 +22,7 @@ import {
   useUpdateBloodReport,
 } from '@/hooks/useBloodReports';
 import { BLOOD_MARKER_MAP, BloodMarkerKey } from '@/lib/bloodMarkers';
-import { Home, ChevronRight, FlaskConical, Plus, Pencil, Trash2, Activity, Droplets, HeartPulse } from 'lucide-react';
+import { Home, ChevronRight, FlaskConical, Plus, Pencil, Trash2, Activity, Stethoscope, Droplets, HeartPulse } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -45,6 +48,7 @@ const BloodReports = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<BloodReportWithClient | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<BloodReportWithClient | null>(null);
+  const [analysisTarget, setAnalysisTarget] = useState<BloodReportWithClient | null>(null);
 
   const effectiveClientId = selectedClientId === 'all' ? undefined : selectedClientId;
   const { data: reports = [], isLoading } = useBloodReports(effectiveClientId);
@@ -134,6 +138,11 @@ const BloodReports = () => {
       header: 'Actions',
       render: (item: BloodReportWithClient) => (
         <div className="flex gap-2">
+          {BLOOD_ANALYSIS_ENABLED && (
+            <Button variant="ghost" size="sm" title="Analysis of this report" onClick={() => setAnalysisTarget(item)}>
+              <Stethoscope className="h-4 w-4 mr-1 text-primary" /> Analysis
+            </Button>
+          )}
           <Button variant="ghost" size="icon" onClick={() => { setEditing(item); setFormOpen(true); }}>
             <Pencil className="h-4 w-4" />
           </Button>
@@ -284,6 +293,18 @@ const BloodReports = () => {
         onSubmit={editing ? handleUpdate : handleCreate}
         isLoading={createReport.isPending || updateReport.isPending}
       />
+
+      {BLOOD_ANALYSIS_ENABLED && analysisTarget && (
+        <BloodAnalysisDialog
+          open={!!analysisTarget}
+          onOpenChange={(o) => !o && setAnalysisTarget(null)}
+          clientName={analysisTarget.client_name}
+          reportDate={analysisTarget.report_date}
+          labName={analysisTarget.lab_name}
+          values={analysisTarget.values}
+          profile={clientMarkerProfile(analysisTarget.client)}
+        />
+      )}
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <AlertDialogContent>

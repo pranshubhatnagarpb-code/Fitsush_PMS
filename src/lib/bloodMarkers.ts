@@ -1,6 +1,7 @@
 // Blood marker definitions: labels, units, reference ranges.
 // Ranges are the clinic's ranges from PMS/ANALYSIS.xlsx (MALE / FEMALE columns), used for low/normal/high flagging
-// in PMS and on the client portal. Markers the sheet has no range for (vitamin D, total T3/T4, PP sugar, urea,
+// in PMS, on the client portal and in the blood report analysis (lib/bloodReportAnalysis.ts in PMS).
+// Exceptions set from the clinic's analysis logic (2026-12-08): vitamin D 60 or above, B12 600–800, HbA1c 5–5.2. Markers the sheet has no range for (vitamin D, total T3/T4, PP sugar, urea,
 // zinc) keep standard ranges.
 // refLow/refHigh are the default (male / adult) range; `rules` override it by sex and/or age.
 
@@ -132,7 +133,7 @@ export const BLOOD_MARKERS: BloodMarkerDef[] = [
   { key: 'total_cholesterol', label: 'Cholesterol', unit: 'mg/dL', refLow: 120, refHigh: 240, rules: [{ sex: 'male', minAge: 60, low: 170, high: 270 }, { sex: 'female', minAge: 60, low: 200, high: 300 }], group: 'Lipids', aliases: ['total cholesterol', 'cholesterol total', 'cholesterol'] },
   { key: 'triglycerides', label: 'Triglycerides', unit: 'mg/dL', refLow: 50, refHigh: 90, group: 'Lipids', aliases: ['triglycerides', 'tg'] },
   // Vitamins
-  { key: 'vitamin_b12', label: 'B12', unit: 'pg/mL', refLow: 400, refHigh: 800, group: 'Vitamins', aliases: ['vitamin b12', 'b12', 'cobalamin', 'vit b12'] },
+  { key: 'vitamin_b12', label: 'B12', unit: 'pg/mL', refLow: 600, refHigh: 800, group: 'Vitamins', aliases: ['vitamin b12', 'b12', 'cobalamin', 'vit b12'] },
   { key: 'homocysteine', label: 'Homocysteine', unit: 'µmol/L', refLow: 5, refHigh: 9, group: 'Inflammation', aliases: ['homocysteine', 'hcy'] },
   // Inflammation/Liver
   { key: 'ggt', label: 'GGT', unit: 'U/L', refLow: 12, refHigh: 24, rules: [{ sex: 'female', low: 10, high: 22 }], group: 'Inflammation', aliases: ['ggt', 'gamma glutamyl transferase', 'gamma gt'] },
@@ -146,7 +147,7 @@ export const BLOOD_MARKERS: BloodMarkerDef[] = [
   { key: 'insulin_post_prandial', label: 'Insulin(PP)', unit: 'µIU/mL', refLow: null, refHigh: 30, group: 'Insulin', aliases: ['insulin post prandial', 'post prandial insulin', 'insulin pp', 'pp insulin'] },
   { key: 'ldl', label: 'LDL', unit: 'mg/dL', refLow: 80, refHigh: 170, rules: [{ minAge: 60, low: 120, high: 170 }], group: 'Lipids', aliases: ['ldl', 'ldl cholesterol', 'low density'] },
   { key: 'hemoglobin', label: 'Hb', unit: 'g/dL', refLow: 14.5, refHigh: 16, rules: [{ sex: 'female', low: 13, high: 14.5 }], group: 'CBC', aliases: ['hemoglobin', 'haemoglobin', 'hb', 'hgb'] },
-  { key: 'vitamin_d', label: 'Vitamin D', unit: 'ng/mL', refLow: 30, refHigh: 100, group: 'Vitamins', aliases: ['vitamin d', '25-oh vitamin d', '25 hydroxy', 'vit d', '25(oh)d'] },
+  { key: 'vitamin_d', label: 'Vitamin D', unit: 'ng/mL', refLow: 60, refHigh: null, group: 'Vitamins', aliases: ['vitamin d', '25-oh vitamin d', '25 hydroxy', 'vit d', '25(oh)d'] },
   // LFT
   { key: 'sgot', label: 'SGOT', unit: 'U/L', refLow: 12, refHigh: 26, rules: [{ sex: 'female', low: 9, high: 21 }], group: 'LFT', aliases: ['sgot', 'ast', 'aspartate aminotransferase'] },
   { key: 'alp', label: 'ALP', unit: 'U/L', refLow: 65, refHigh: 90, group: 'LFT', aliases: ['alp', 'alkaline phosphatase'] },
@@ -160,7 +161,7 @@ export const BLOOD_MARKERS: BloodMarkerDef[] = [
   { key: 'progesterone', label: 'Progesterone', unit: 'ng/mL', refLow: null, refHigh: null, rules: [{ sex: 'male', low: 0, high: 1 }], group: 'Hormones', aliases: ['progesterone'] },
   { key: 'prolactin', label: 'Prolactin', unit: 'ng/mL', refLow: 3, refHigh: 15, rules: [{ sex: 'female', low: 3, high: 30 }], group: 'Hormones', aliases: ['prolactin', 'prl'] },
   // Sugar
-  { key: 'hba1c', label: 'HbA1c', unit: '%', refLow: 5, refHigh: 5.3, group: 'Sugar', aliases: ['hba1c', 'hb a1c', 'glycated hemoglobin', 'glycosylated hemoglobin', 'a1c'] },
+  { key: 'hba1c', label: 'HbA1c', unit: '%', refLow: 5, refHigh: 5.2, group: 'Sugar', aliases: ['hba1c', 'hb a1c', 'glycated hemoglobin', 'glycosylated hemoglobin', 'a1c'] },
   { key: 'homo_ir', label: 'HOMA-IR', unit: '', refLow: null, refHigh: 1.8, group: 'Insulin', aliases: ['homo ir', 'homair', 'insulin resistance', 'homa ir'] },
   { key: 'hdl', label: 'HDL', unit: 'mg/dL', refLow: 65, refHigh: 85, rules: [{ sex: 'female', low: 55, high: 75 }], group: 'Lipids', aliases: ['hdl', 'hdl cholesterol', 'high density'] },
   { key: 'ferritin', label: 'Ferritin', unit: 'ng/mL', refLow: 75, refHigh: 150, rules: [{ sex: 'female', low: 50, high: 125 }], group: 'Minerals', aliases: ['ferritin'] },

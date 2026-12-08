@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { BloodMarkerKey } from '@/lib/bloodMarkers';
+import { analyzeBloodValues, clientMarkerProfile } from '@/lib/bloodReportAnalysis';
 
 export type BloodReportValues = Partial<Record<BloodMarkerKey, number | null>> & {
   notes?: string | null;
@@ -19,8 +21,11 @@ export interface BloodReport {
   values?: BloodReportValues | null;
 }
 
+export interface BloodReportClient { name: string; gender: string | null; date_of_birth: string | null; age: number | null }
+
 export interface BloodReportWithClient extends BloodReport {
   client_name: string;
+  client?: BloodReportClient | null;
 }
 
 export interface BloodReportInput {
@@ -42,7 +47,7 @@ export const useBloodReports = (clientId?: string) => {
     queryKey: ['blood-reports', clientId ?? 'all'],
     queryFn: async () => {
       let query = reportsTable()
-        .select('*, clients(name), blood_report_values(*)')
+        .select('*, clients(name, gender, date_of_birth, age), blood_report_values(*)')
         .order('report_date', { ascending: false })
         .order('created_at', { ascending: false });
 
@@ -54,10 +59,51 @@ export const useBloodReports = (clientId?: string) => {
       return (data || []).map((row: any) => ({
         ...row,
         client_name: row.clients?.name || 'Unknown',
+        client: row.clients ?? null,
         values: Array.isArray(row.blood_report_values) ? row.blood_report_values[0] || null : row.blood_report_values || null,
       })) as BloodReportWithClient[];
     },
   });
+};
+
+export interface LatestBloodReport extends BloodReport {
+  client: BloodReportClient | null;
+}
+
+// A client's most recent blood report (by report date) with its values and the
+// client's sex/age, for the blood report analysis in the diet planners.
+export const useLatestBloodReport = (clientId?: string | null) => {
+  return useQuery({
+    queryKey: ['blood-reports', 'latest', clientId],
+    queryFn: async () => {
+      const { data, error } = await reportsTable()
+        .select('*, clients(name, gender, date_of_birth, age), blood_report_values(*)')
+        .eq('client_id', clientId)
+        .order('report_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      const row = (data || [])[0];
+      if (!row) return null;
+      return {
+        ...row,
+        client: row.clients ?? null,
+        values: Array.isArray(row.blood_report_values) ? row.blood_report_values[0] || null : row.blood_report_values || null,
+      } as LatestBloodReport;
+    },
+    enabled: !!clientId,
+  });
+};
+
+// The clinic's analysis (lib/bloodReportAnalysis.ts) of a client's latest blood report.
+export const useLatestBloodAnalysis = (clientId?: string | null) => {
+  const query = useLatestBloodReport(clientId);
+  const report = query.data ?? null;
+  const analysis = useMemo(
+    () => (report ? analyzeBloodValues(report.values, clientMarkerProfile(report.client)) : null),
+    [report],
+  );
+  return { ...query, report, analysis };
 };
 
 export const useCreateBloodReport = () => {

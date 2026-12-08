@@ -33,23 +33,42 @@ function toWordSet(normalized: string): Set<string> {
 export function aiRecipeCandidates(aiData: any): string[] {
   const seen = new Set<string>();
   const candidates: string[] = [];
-  ((aiData?.dayGroups ?? []) as any[]).forEach((dg: any) => {
-    ((dg.meals ?? []) as any[]).forEach((m: any) => {
-      [...mealFoodOptions(m), m.alternative].forEach((text: string) => {
-        if (!text) return;
-        text.split(/\n|,|;|\/|\+|\bor\b|\band\b|\bwith\b/i).forEach((piece: string) => {
-          const cleaned = piece
-            .replace(/\(.*?\)/g, '')
-            .replace(/\d+\s*(g|ml|gm|kg|tsp|tbsp|cup|cups|pcs|piece|pieces|bowl|glass)\b/gi, '')
-            .trim();
-          if (cleaned.length < 3) return;
-          const n = normalizeMealName(cleaned);
-          if (n && !seen.has(n)) { seen.add(n); candidates.push(n); }
-        });
+  // Meal time by meal time (all breakfasts, then lunches, …), so recipes print in that order.
+  byMealTime((aiData?.dayGroups ?? []) as any[], (dg: any) => (dg?.meals ?? []) as any[], (m: any) => String(m?.period ?? '')).forEach((m: any) => {
+    [...mealFoodOptions(m), m.alternative].forEach((text: string) => {
+      if (!text) return;
+      text.split(/\n|,|;|\/|\+|\bor\b|\band\b|\bwith\b/i).forEach((piece: string) => {
+        const cleaned = piece
+          .replace(/\(.*?\)/g, '')
+          .replace(/\d+\s*(g|ml|gm|kg|tsp|tbsp|cup|cups|pcs|piece|pieces|bowl|glass)\b/gi, '')
+          .trim();
+        if (cleaned.length < 3) return;
+        const n = normalizeMealName(cleaned);
+        if (n && !seen.has(n)) { seen.add(n); candidates.push(n); }
       });
     });
   });
   return candidates;
+}
+
+// Every meal of every day, grouped by meal time in chart order: all of the
+// first meal time (e.g. Breakfast) across the days, then the next (Lunch), …
+// A meal time that only some days have is slotted in after the meal time it
+// follows on those days.
+function byMealTime<D, M>(days: D[], mealsOf: (day: D) => M[], labelOf: (meal: M) => string): M[] {
+  const order: string[] = [];
+  const perDay = (days ?? []).map((d) => {
+    const meals = mealsOf(d) ?? [];
+    let prev = -1;
+    meals.forEach((m) => {
+      const k = labelOf(m).trim().toLowerCase();
+      let at = order.indexOf(k);
+      if (at < 0) { at = prev + 1; order.splice(at, 0, k); }
+      prev = at;
+    });
+    return meals;
+  });
+  return order.flatMap((k) => perDay.flatMap((meals) => meals.filter((m) => labelOf(m).trim().toLowerCase() === k)));
 }
 
 // Picks the recipe names that match an AI plan's candidates (whole-word match either way).
@@ -77,15 +96,15 @@ export function manualRecipeKeys(days: any[]): string[] {
     const n = String(text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
     if (n) names.add(n);
   };
-  // Keys come out in chart order (day by day, meal by meal), which is the
-  // order the recipes print in.
-  (days ?? []).forEach((d) => {
+  // Keys come out meal time by meal time in chart order (every day's
+  // Breakfast, then every day's Lunch, …), which is the order the recipes print in.
+  const meals = (days ?? []).map((d) => {
     const stored = Array.isArray(d?.meals) && d.meals.length > 0 ? d.meals : null;
-    dayMeals(d).forEach(({ options }, i) => {
-      options.forEach(add);
-      const picked = stored?.[i]?.recipes;
-      (Array.isArray(picked) ? picked : []).forEach(add);
-    });
+    return dayMeals(d).map((m, i) => ({ ...m, picked: stored?.[i]?.recipes }));
+  });
+  byMealTime(meals, (ms) => ms, (m) => m.label).forEach(({ options, picked }) => {
+    options.forEach(add);
+    (Array.isArray(picked) ? picked : []).forEach(add);
   });
   return [...names];
 }

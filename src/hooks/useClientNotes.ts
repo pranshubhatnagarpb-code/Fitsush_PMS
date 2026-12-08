@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { format, parseISO } from 'date-fns';
+
+// note_date is a plain YYYY-MM-DD; parseISO reads it as a local date (no timezone shift).
+export const formatNoteDate = (date: string) => {
+  try { return format(parseISO(date), 'dd MMM yyyy'); } catch { return date; }
+};
 
 export interface ClientNote {
   id: string;
@@ -34,6 +40,29 @@ export const useClientNotes = (clientId: string) => {
       return data as ClientNote[];
     },
     enabled: !!clientId,
+    retry: false,
+  });
+};
+
+// Number of notes per client (client_id → count), for the Clients list's notes
+// button. Paged, since PostgREST returns at most 1000 rows per request.
+export const useClientNoteCounts = () => {
+  return useQuery({
+    queryKey: ['client-note-counts'],
+    queryFn: async () => {
+      const counts: Record<string, number> = {};
+      const batch = 1000;
+      for (let from = 0; ; from += batch) {
+        const { data, error } = await supabase
+          .from('client_notes')
+          .select('client_id')
+          .range(from, from + batch - 1);
+        if (error) throw error;
+        (data ?? []).forEach((r) => { counts[r.client_id] = (counts[r.client_id] ?? 0) + 1; });
+        if (!data || data.length < batch) return counts;
+      }
+    },
+    retry: false,
   });
 };
 
@@ -53,6 +82,7 @@ export const useCreateClientNote = () => {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['client-notes', variables.client_id] });
+      queryClient.invalidateQueries({ queryKey: ['client-note-counts'] });
     },
     onError: (error) => {
       toast.error('Failed to save note', { description: error.message });
@@ -77,6 +107,7 @@ export const useUpdateClientNote = () => {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['client-notes', variables.client_id] });
+      queryClient.invalidateQueries({ queryKey: ['client-note-counts'] });
     },
     onError: (error) => {
       toast.error('Failed to update note', { description: error.message });
@@ -98,6 +129,7 @@ export const useDeleteClientNote = () => {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['client-notes', variables.client_id] });
+      queryClient.invalidateQueries({ queryKey: ['client-note-counts'] });
     },
     onError: (error) => {
       toast.error('Failed to delete note', { description: error.message });

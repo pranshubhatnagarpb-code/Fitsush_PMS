@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Pencil, Trash2, Plus, Check, X } from 'lucide-react';
-import { format } from 'date-fns';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   ClientNote,
@@ -17,6 +16,7 @@ import {
   useCreateClientNote,
   useUpdateClientNote,
   useDeleteClientNote,
+  formatNoteDate,
 } from '@/hooks/useClientNotes';
 
 interface Props {
@@ -30,7 +30,7 @@ const today = () => new Date().toISOString().split('T')[0];
 
 export const ClientNotesDialog = ({ open, onOpenChange, clientId, clientName }: Props) => {
   const { user } = useAuth();
-  const { data: notes = [], isLoading } = useClientNotes(clientId);
+  const { data: notes = [], isLoading, error } = useClientNotes(clientId);
   const createNote = useCreateClientNote();
   const updateNote = useUpdateClientNote();
   const deleteNote = useDeleteClientNote();
@@ -74,7 +74,7 @@ export const ClientNotesDialog = ({ open, onOpenChange, clientId, clientName }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Conversation History — {clientName}</DialogTitle>
+          <DialogTitle>Notes — {clientName}</DialogTitle>
         </DialogHeader>
 
         {/* Add note */}
@@ -104,6 +104,8 @@ export const ClientNotesDialog = ({ open, onOpenChange, clientId, clientName }: 
             <div className="flex justify-center py-6">
               <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary" />
             </div>
+          ) : error ? (
+            <p className="text-sm text-destructive text-center py-6">Couldn't load notes: {(error as Error).message}</p>
           ) : notes.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-6">No notes logged yet.</p>
           ) : (
@@ -126,7 +128,7 @@ export const ClientNotesDialog = ({ open, onOpenChange, clientId, clientName }: 
                   <>
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted-foreground">
-                        {format(new Date(note.note_date), 'dd MMM yyyy')}
+                        {formatNoteDate(note.note_date)}
                         {note.created_by && <span className="ml-2 text-muted-foreground/70">— {note.created_by}</span>}
                       </span>
                       <div className="flex items-center gap-1">

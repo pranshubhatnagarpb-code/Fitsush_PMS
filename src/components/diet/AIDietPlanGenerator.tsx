@@ -1,4 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import { BLOOD_ANALYSIS_ENABLED } from '@/lib/features';
+import { ClientNotesButton } from '@/components/clients/ClientNotesButton';
+import { BloodAnalysisButton } from '@/components/blood-reports/BloodReportAnalysis';
+import { useLatestBloodAnalysis } from '@/hooks/useBloodReports';
+import { bloodAnalysisText } from '@/lib/bloodReportAnalysis';
 import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -126,6 +131,9 @@ export const AIDietPlanGenerator = ({ clients, editModeData, onClose }: Props) =
   const [customPrompt, setCustomPrompt] = useState('');
   const [numberOfDays, setNumberOfDays] = useState('7');
   const [includeNutrition, setIncludeNutrition] = useState(false);
+  // Send the clinic's analysis of the client's latest blood report to the AI.
+  const [useBloodAnalysis, setUseBloodAnalysis] = useState(false);
+  const { report: latestBloodReport, analysis: latestBloodAnalysis, isLoading: bloodAnalysisLoading } = useLatestBloodAnalysis(BLOOD_ANALYSIS_ENABLED ? selectedClientId || null : null);
   
   // Debug wrapper for setNumberOfDays to track all calls
   const debugSetNumberOfDays = (value: string) => {
@@ -739,7 +747,12 @@ export const AIDietPlanGenerator = ({ clients, editModeData, onClose }: Props) =
       const { data, error: fnError } = await supabase.functions.invoke('generate-diet-plan', {
         body: {
           clientDetails,
-          customPrompt: customPrompt.trim() || undefined,
+          customPrompt: [
+            customPrompt.trim(),
+            BLOOD_ANALYSIS_ENABLED && useBloodAnalysis && latestBloodReport && latestBloodAnalysis
+              ? `${bloodAnalysisText(latestBloodAnalysis, latestBloodReport.report_date)}\nPlan the meals to support correcting these markers (foods to favour and to limit), without giving medical advice.`
+              : '',
+          ].filter(Boolean).join('\n\n') || undefined,
           numberOfDays: parseInt(numberOfDays),
           startDate: startDateString,
           includeNutrition,
@@ -2183,6 +2196,13 @@ export const AIDietPlanGenerator = ({ clients, editModeData, onClose }: Props) =
       <Card className="p-6 mb-6 border-primary/20">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-lg font-semibold text-secondary-foreground">Generate AI Diet Plan</h3>
+        <div className="flex items-center gap-2">
+        {selectedClient && (
+          <>
+            {BLOOD_ANALYSIS_ENABLED && <BloodAnalysisButton clientId={selectedClient.id} clientName={selectedClient.name} />}
+            <ClientNotesButton clientId={selectedClient.id} clientName={selectedClient.name} variant="button" />
+          </>
+        )}
         <Button variant="ghost" onClick={() => {
           setIsOpen(false); 
           setGeneratedPlan(null);
@@ -2196,6 +2216,7 @@ export const AIDietPlanGenerator = ({ clients, editModeData, onClose }: Props) =
         }}>
           Close
         </Button>
+        </div>
       </div>
 
       {isRestoring ? (
@@ -2312,6 +2333,25 @@ export const AIDietPlanGenerator = ({ clients, editModeData, onClose }: Props) =
               Include nutritional values (estimated calories & macros per meal, plus daily totals per day-group)
             </Label>
           </div>
+
+          {/* Blood report analysis toggle */}
+          {BLOOD_ANALYSIS_ENABLED && selectedClient && (
+            <div className="flex items-start gap-2">
+              <Switch
+                id="use-blood-analysis"
+                checked={useBloodAnalysis && !!latestBloodReport}
+                onCheckedChange={setUseBloodAnalysis}
+                disabled={!latestBloodReport}
+              />
+              <Label htmlFor="use-blood-analysis" className="text-sm text-muted-foreground cursor-pointer leading-5">
+                {bloodAnalysisLoading
+                  ? 'Checking for a blood report…'
+                  : latestBloodReport && latestBloodAnalysis
+                    ? <>Use the analysis of the latest blood report ({new Date(latestBloodReport.report_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · {latestBloodAnalysis.findings.length} marker{latestBloodAnalysis.findings.length === 1 ? '' : 's'} out of range). Hover "Blood analysis" above to read it.</>
+                    : 'No blood report on file for this client, so there is no analysis to use.'}
+              </Label>
+            </div>
+          )}
 
           {/* Supplements Section */}
           <div className="space-y-2">

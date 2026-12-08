@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { ClientNotesButton } from '@/components/clients/ClientNotesButton';
 import { LineChart, Line, Tooltip, ResponsiveContainer } from 'recharts';
 import { useParams, useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -1066,10 +1067,13 @@ const ClientDetail = () => {
             </div>
           </div>
         </div>
-        <Button variant="outline" onClick={handleDownloadProgressSummary} disabled={isDownloadingSummary}>
-          {isDownloadingSummary ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
-          {isDownloadingSummary ? 'Generating…' : 'Download Progress Summary'}
-        </Button>
+        <div className="flex items-center gap-2">
+          <ClientNotesButton clientId={client.id} clientName={client.name} variant="button" />
+          <Button variant="outline" onClick={handleDownloadProgressSummary} disabled={isDownloadingSummary}>
+            {isDownloadingSummary ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
+            {isDownloadingSummary ? 'Generating…' : 'Download Progress Summary'}
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="profile">

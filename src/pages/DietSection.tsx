@@ -1,4 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
+import { BLOOD_ANALYSIS_ENABLED } from '@/lib/features';
+import { ClientNotesButton } from '@/components/clients/ClientNotesButton';
+import { BloodAnalysisButton } from '@/components/blood-reports/BloodReportAnalysis';
 import { useDietChartTemplates, type TemplateSupplement } from '@/hooks/useDietChartTemplates';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/card';
@@ -452,7 +455,25 @@ const DietSection = () => {
           <Card className="p-6 mb-6 shadow-card">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="client">Select Client</Label>
+                <div className="flex h-5 items-center justify-between gap-2">
+                  <Label htmlFor="client">Select Client</Label>
+                  {selectedClient && (
+                    <div className="flex items-center gap-3">
+                      <ClientNotesButton
+                        clientId={selectedClient}
+                        clientName={clients.find((c) => c.id === selectedClient)?.name ?? 'Client'}
+                        variant="link"
+                      />
+                      {BLOOD_ANALYSIS_ENABLED && (
+                        <BloodAnalysisButton
+                          clientId={selectedClient}
+                          clientName={clients.find((c) => c.id === selectedClient)?.name ?? 'Client'}
+                          variant="link"
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
                 <Select value={selectedClient} onValueChange={setSelectedClient}>
                   <SelectTrigger>
                     <SelectValue placeholder="Choose a client" />
