@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { BLOOD_ANALYSIS_ENABLED } from '@/lib/features';
 import { ClientNotesButton } from '@/components/clients/ClientNotesButton';
+import { PlannerNotesPanel } from '@/components/diet/PlannerNotesPanel';
 import { BloodAnalysisButton } from '@/components/blood-reports/BloodReportAnalysis';
 import { useDietChartTemplates, type TemplateSupplement } from '@/hooks/useDietChartTemplates';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -511,6 +512,14 @@ const DietSection = () => {
               </div>
             </div>
           </Card>
+
+          {selectedClient && (
+            <PlannerNotesPanel
+              key={selectedClient}
+              clientId={selectedClient}
+              clientName={clients.find((c) => c.id === selectedClient)?.name ?? 'Client'}
+            />
+          )}
 
           <PlanKycEditor client={clients.find((c) => c.id === selectedClient)} kyc={kyc} onChange={setKyc} />
 

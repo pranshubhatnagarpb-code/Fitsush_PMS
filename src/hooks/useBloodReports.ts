@@ -16,6 +16,7 @@ export interface BloodReport {
   lab_name: string | null;
   source_file_name: string | null;
   notes: string | null;
+  analysis?: string | null; // written by staff, shown to the client on the portal
   created_at: string;
   updated_at: string;
   values?: BloodReportValues | null;
@@ -34,8 +35,15 @@ export interface BloodReportInput {
   lab_name?: string | null;
   source_file_name?: string | null;
   notes?: string | null;
+  // Only sent when it changed, so reports still save if the column is missing.
+  analysis?: string | null;
   values: BloodReportValues;
 }
+
+const saveErrorText = (message: string) =>
+  /analysis/.test(message) && /column/.test(message)
+    ? 'The written analysis needs a database update first: run _db/blood-reports-analysis-column.sql in Supabase.'
+    : message;
 
 const REPORTS_TABLE = 'blood_reports';
 const VALUES_TABLE = 'blood_report_values';
@@ -131,7 +139,7 @@ export const useCreateBloodReport = () => {
       queryClient.invalidateQueries({ queryKey: ['blood-reports', variables.client_id] });
     },
     onError: (error: any) => {
-      toast.error('Failed to save blood report', { description: error.message });
+      toast.error('Failed to save blood report', { description: saveErrorText(error.message) });
     },
   });
 };
@@ -163,7 +171,27 @@ export const useUpdateBloodReport = () => {
       queryClient.invalidateQueries({ queryKey: ['blood-reports', variables.client_id] });
     },
     onError: (error: any) => {
-      toast.error('Failed to update blood report', { description: error.message });
+      toast.error('Failed to update blood report', { description: saveErrorText(error.message) });
+    },
+  });
+};
+
+// Saves (or clears, with null) the nutritionist's written analysis of one report.
+export const useSaveWrittenAnalysis = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, analysis }: { id: string; analysis: string | null }) => {
+      const { error } = await reportsTable().update({ analysis }).eq('id', id).select('id').single();
+      if (error) throw error;
+      return analysis;
+    },
+    onSuccess: (analysis) => {
+      queryClient.invalidateQueries({ queryKey: ['blood-reports'] });
+      toast.success(analysis ? 'Analysis saved. The client can see it in their app.' : 'Analysis removed.');
+    },
+    onError: (error: Error) => {
+      toast.error('Failed to save analysis', { description: saveErrorText(error.message) });
     },
   });
 };

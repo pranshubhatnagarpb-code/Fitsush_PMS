@@ -60,6 +60,7 @@ export type Database = {
       }
       blood_reports: {
         Row: {
+          analysis: string | null
           client_id: string
           created_at: string
           id: string
@@ -70,6 +71,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          analysis?: string | null
           client_id: string
           created_at?: string
           id?: string
@@ -80,6 +82,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          analysis?: string | null
           client_id?: string
           created_at?: string
           id?: string
@@ -601,6 +604,7 @@ export type Database = {
           id: string
           note_date: string
           note_text: string
+          note_type: string
           updated_at: string
         }
         Insert: {
@@ -610,6 +614,7 @@ export type Database = {
           id?: string
           note_date?: string
           note_text: string
+          note_type?: string
           updated_at?: string
         }
         Update: {
@@ -619,6 +624,7 @@ export type Database = {
           id?: string
           note_date?: string
           note_text?: string
+          note_type?: string
           updated_at?: string
         }
         Relationships: [

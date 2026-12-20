@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { BLOOD_ANALYSIS_ENABLED } from '@/lib/features';
 import { ClientNotesButton } from '@/components/clients/ClientNotesButton';
+import { PlannerNotesPanel } from '@/components/diet/PlannerNotesPanel';
 import { BloodAnalysisButton } from '@/components/blood-reports/BloodReportAnalysis';
 import { useLatestBloodAnalysis } from '@/hooks/useBloodReports';
 import { bloodAnalysisText } from '@/lib/bloodReportAnalysis';
@@ -2218,6 +2219,10 @@ export const AIDietPlanGenerator = ({ clients, editModeData, onClose }: Props) =
         </Button>
         </div>
       </div>
+
+      {selectedClient && (
+        <PlannerNotesPanel key={selectedClient.id} clientId={selectedClient.id} clientName={selectedClient.name} />
+      )}
 
       {isRestoring ? (
         <div className="flex items-center justify-center py-16">

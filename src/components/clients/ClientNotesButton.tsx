@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { StickyNote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
-import { useClientNotes, formatNoteDate } from '@/hooks/useClientNotes';
+import { useClientNotes, formatNoteDate, noteTypeOf } from '@/hooks/useClientNotes';
 import { ClientNotesDialog } from './ClientNotesDialog';
+import { NoteTypeBadge } from './NoteType';
 
 const PREVIEW_COUNT = 5;
 
@@ -14,7 +15,7 @@ const NotesPreview = ({ clientId, clientName }: { clientId: string; clientName: 
 
   return (
     <div className="space-y-2">
-      <p className="text-sm font-semibold text-foreground">Notes — {clientName}</p>
+      <p className="text-sm font-semibold text-foreground">Notes & diet feedback — {clientName}</p>
       {isLoading ? (
         <p className="text-xs text-muted-foreground">Loading…</p>
       ) : error ? (
@@ -26,7 +27,10 @@ const NotesPreview = ({ clientId, clientName }: { clientId: string; clientName: 
           <div className="max-h-72 space-y-2 overflow-y-auto">
             {notes.slice(0, PREVIEW_COUNT).map((note) => (
               <div key={note.id} className="border-l-2 border-primary/60 pl-2">
-                <p className="text-[11px] font-medium text-muted-foreground">{formatNoteDate(note.note_date)}</p>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-medium text-muted-foreground">{formatNoteDate(note.note_date)}</span>
+                  <NoteTypeBadge type={noteTypeOf(note)} />
+                </div>
                 <p className="line-clamp-4 whitespace-pre-wrap text-xs text-foreground">{note.note_text}</p>
               </div>
             ))}

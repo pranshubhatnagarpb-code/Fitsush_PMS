@@ -50,6 +50,7 @@ export const BloodReportFormDialog = ({ open, onOpenChange, report, defaultClien
   const [reportDate, setReportDate] = useState(today);
   const [labName, setLabName] = useState('');
   const [notes, setNotes] = useState('');
+  const [analysis, setAnalysis] = useState('');
   const [values, setValues] = useState<ValuesState>(emptyValues());
 
   const isEdit = !!report;
@@ -60,6 +61,7 @@ export const BloodReportFormDialog = ({ open, onOpenChange, report, defaultClien
       setReportDate(report.report_date);
       setLabName(report.lab_name || '');
       setNotes(report.notes || '');
+      setAnalysis(report.analysis || '');
       setFileName(report.source_file_name);
       const next = emptyValues();
       if (report.values) {
@@ -76,6 +78,7 @@ export const BloodReportFormDialog = ({ open, onOpenChange, report, defaultClien
     setReportDate(today);
     setLabName('');
     setNotes('');
+    setAnalysis('');
     setFileName(null);
     setValues(emptyValues());
     setWarnings([]);
@@ -144,6 +147,7 @@ export const BloodReportFormDialog = ({ open, onOpenChange, report, defaultClien
       lab_name: labName.trim() || null,
       source_file_name: fileName || null,
       notes: notes.trim() || null,
+      ...(analysis.trim() !== (report?.analysis ?? '').trim() && { analysis: analysis.trim() || null }),
       values: numericValues,
     });
   };
@@ -252,6 +256,12 @@ export const BloodReportFormDialog = ({ open, onOpenChange, report, defaultClien
           <div className="space-y-2">
             <Label htmlFor="report-notes">Notes</Label>
             <Textarea id="report-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes — fasting status, observations, follow-up actions" rows={3} />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="report-analysis">Blood Report Analysis</Label>
+            <Textarea id="report-analysis" value={analysis} onChange={(e) => setAnalysis(e.target.value)} placeholder="Optional. What this report shows, what it means for the client, and what to do next" rows={6} />
+            <p className="text-xs text-muted-foreground">The client can read this in their app. You can also add it later from the report's row.</p>
           </div>
 
           <div className="flex justify-end gap-2 pt-4 border-t">

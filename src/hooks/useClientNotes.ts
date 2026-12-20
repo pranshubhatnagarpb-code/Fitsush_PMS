@@ -8,11 +8,16 @@ export const formatNoteDate = (date: string) => {
   try { return format(parseISO(date), 'dd MMM yyyy'); } catch { return date; }
 };
 
+export type NoteType = 'note' | 'diet_feedback';
+
+export const NOTE_TYPE_LABEL: Record<NoteType, string> = { note: 'Note', diet_feedback: 'Diet feedback' };
+
 export interface ClientNote {
   id: string;
   client_id: string;
   note_date: string;
   note_text: string;
+  note_type?: string | null; // missing until _db/client-notes-type-column.sql is run
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -22,8 +27,17 @@ export interface ClientNoteInput {
   client_id: string;
   note_date: string;
   note_text: string;
+  // Leave out for a plain note (the column's default).
+  note_type?: NoteType;
   created_by?: string | null;
 }
+
+export const noteTypeOf = (note: ClientNote): NoteType => (note.note_type === 'diet_feedback' ? 'diet_feedback' : 'note');
+
+const saveErrorText = (message: string) =>
+  message.includes('note_type')
+    ? 'Diet feedback needs a database update first: run _db/client-notes-type-column.sql in Supabase.'
+    : message;
 
 export const useClientNotes = (clientId: string) => {
   return useQuery({
@@ -85,7 +99,7 @@ export const useCreateClientNote = () => {
       queryClient.invalidateQueries({ queryKey: ['client-note-counts'] });
     },
     onError: (error) => {
-      toast.error('Failed to save note', { description: error.message });
+      toast.error('Failed to save note', { description: saveErrorText(error.message) });
     },
   });
 };
@@ -110,7 +124,7 @@ export const useUpdateClientNote = () => {
       queryClient.invalidateQueries({ queryKey: ['client-note-counts'] });
     },
     onError: (error) => {
-      toast.error('Failed to update note', { description: error.message });
+      toast.error('Failed to update note', { description: saveErrorText(error.message) });
     },
   });
 };
